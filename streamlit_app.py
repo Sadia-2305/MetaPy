@@ -184,7 +184,23 @@ def _feedback_body():
 
 
 feedback_dialog = st.dialog("How was MetaPy?")(_feedback_body) if hasattr(st, "dialog") else _feedback_body
-
+def _feedback_gate() -> bool:
+    """Show a short required rating before downloads. Returns True when downloads may be shown."""
+    if ss.fb_done:
+        return True
+    st.warning("Your files are ready. One quick step first: please rate MetaPy (5 seconds) to unlock the downloads.")
+    g_stars = st.feedback("stars", key="gate_stars")
+    g_comment = st.text_input("Anything we could do better? (optional)", key="gate_comment", max_chars=500)
+    g_role = st.selectbox("You are… (optional)", FB.ROLES, key="gate_role")
+    st.caption("Only your rating, comment and role are sent, never your data or results.")
+    if st.button("Send and unlock downloads", type="primary", key="btn_gate_send"):
+        if g_stars is None:
+            st.warning("Please tap a star rating first.")
+        else:
+            ok, msg = FB.send(int(g_stars) + 1, g_comment, g_role)
+            ss.fb_done, ss.fb_msg = True, msg
+            st.rerun()
+    return False
 tabs = st.tabs(["1 · Upload & choose", "2 · Prepare data", "3 · Analyse & review", "4 · Tables & figures", "5 · Export"])
 
 # ================================================================== 1 upload
@@ -652,18 +668,17 @@ with tabs[4]:
                     paths = s.export(list(fmts), out, tbls, figs, txts, prisma, theme, title or "Meta-analysis report", forest_sort=forest_sort)
                 ss.exports = [(Path(p).name, Path(p).read_bytes()) for p in paths]
                 note = "" if s.accepted else " Note: you have not accepted the results in step 3 yet."
-                flash("5", "success", f"Exported {len(paths)} file(s). Download them below.{note}")
-                if not ss.fb_done:
-                    ss.fb_pending = True
+                flash("5", "success", f"Exported {len(paths)} file(s). Download them below.{note}"
             except Exception as exc:
                 ss.exports = []
                 flash("5", "error", f"Export failed: {exc}")
             finally:
                 shutil.rmtree(out, ignore_errors=True)
             st.rerun()
-        for i, (name, data) in enumerate(ss.exports):
-            st.download_button(f"⬇ Download {name}", data=data, file_name=name,
-                               mime=mimetypes.guess_type(name)[0] or "application/octet-stream", key=K(f"dl_{i}"))
+                if not ss.exports or _feedback_gate():
+            for i, (name, data) in enumerate(ss.exports):
+                st.download_button(f"⬇ Download {name}", data=data, file_name=name,
+                                   mime=mimetypes.guess_type(name)[0] or "application/octet-stream", key=K(f"dl_{i}"))
 
 # feedback pop-up: once after the first export, or whenever the user clicks "Give feedback"
 if ss.fb_open or (ss.fb_pending and not ss.fb_done):

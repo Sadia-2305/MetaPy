@@ -670,12 +670,16 @@ with tabs[4]:
                 note = "" if s.accepted else " Note: you have not accepted the results in step 3 yet."
                 flash("5", "success", f"Exported {len(paths)} file(s). Download them below.{note}"
             except Exception as exc:
+                                ss.exports = [(Path(p).name, Path(p).read_bytes()) for p in paths]
+                note = "" if s.accepted else " Note: you have not accepted the results in step 3 yet."
+                flash("5", "success", f"Exported {len(paths)} file(s). Download them below.{note}")
+            except Exception as exc:
                 ss.exports = []
                 flash("5", "error", f"Export failed: {exc}")
             finally:
                 shutil.rmtree(out, ignore_errors=True)
             st.rerun()
-                if not ss.exports or _feedback_gate():
+        if not ss.exports or _feedback_gate():
             for i, (name, data) in enumerate(ss.exports):
                 st.download_button(f"⬇ Download {name}", data=data, file_name=name,
                                    mime=mimetypes.guess_type(name)[0] or "application/octet-stream", key=K(f"dl_{i}"))

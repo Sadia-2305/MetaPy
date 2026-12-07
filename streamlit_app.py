@@ -668,11 +668,7 @@ with tabs[4]:
                     paths = s.export(list(fmts), out, tbls, figs, txts, prisma, theme, title or "Meta-analysis report", forest_sort=forest_sort)
                 ss.exports = [(Path(p).name, Path(p).read_bytes()) for p in paths]
                 note = "" if s.accepted else " Note: you have not accepted the results in step 3 yet."
-                flash("5", "success", f"Exported {len(paths)} file(s). Download them below.{note}"
-            except Exception as exc:
-                                ss.exports = [(Path(p).name, Path(p).read_bytes()) for p in paths]
-                note = "" if s.accepted else " Note: you have not accepted the results in step 3 yet."
-                                flash("5", "success", f"Exported {len(paths)} file(s). Download them below.{note}")
+                flash("5", "success", f"Exported {len(paths)} file(s). Download them below.{note}")
             except Exception as exc:
                 ss.exports = []
                 flash("5", "error", f"Export failed: {exc}")
